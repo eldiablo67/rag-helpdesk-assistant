@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RAG Help Desk</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">RAG</div>
+        <div>
+          <h1>RAG Help Desk</h1>
+          <p>Answers from the IT help docs, found by meaning</p>
+        </div>
+      </div>
+      <span class="status {{ 'ok' if ai_ready else '' }}">
+        {{ 'AI + embeddings connected' if ai_ready else 'No API key: keyword-only demo' }}
+      </span>
+    </div>
+  </header>
+
+  <main class="wrap layout">
+    <section class="chat-card">
+      <div id="messages" class="messages" aria-live="polite">
+        <div class="welcome" id="welcome">
+          <div class="welcome-icon" aria-hidden="true">RAG</div>
+          <h2>Ask the help docs</h2>
+          <p>Your question is matched to the right chunks of the help docs by meaning, then the AI answers from those chunks.</p>
+          <div class="suggestion-grid" id="welcome-suggestions">
+            {% for q in sample_questions %}
+            <button type="button" class="suggestion-card">
+              <span>{{ q }}</span>
+              <span class="arrow" aria-hidden="true">→</span>
+            </button>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+
+      <div class="suggestions" id="suggestions">
+        {% for q in sample_questions %}
+        <button type="button" class="suggestion">{{ q }}</button>
+        {% endfor %}
+      </div>
+
+      <form id="chat-form" class="composer" autocomplete="off">
+        <input id="question" name="question" type="text" maxlength="500"
+               placeholder="Type your question..." aria-label="Your question" />
+        <button type="submit" id="send-btn">Send</button>
+      </form>
+    </section>
+
+    <aside class="side">
+      <section class="panel pipeline">
+        <h2>Pipeline</h2>
+        <ol class="steps">
+          <li><strong>Chunk</strong> – docs split into overlapping pieces</li>
+          <li><strong>Embed</strong> – a vector per chunk in SQLite</li>
+          <li><strong>Retrieve</strong> – top {{ '4' }} chunks by meaning</li>
+          <li><strong>Answer</strong> – AI writes from those chunks only</li>
+        </ol>
+      </section>
+
+      <section class="panel">
+        <h2>Index</h2>
+        <div class="stat-grid">
+          <div><span class="stat-num" id="stat-chunks">{{ stats.chunks }}</span><span class="stat-label">chunks</span></div>
+          <div><span class="stat-num" id="stat-sources">{{ stats.sources }}</span><span class="stat-label">docs</span></div>
+        </div>
+        <p class="muted" id="index-status">
+          {% if stats.fingerprint %}
+            Built {{ stats.built_at or 'earlier' }} with <code>{{ stats.embed_model }}</code>.
+          {% else %}
+            Not built yet. Add a key and click rebuild, or just ask a question.
+          {% endif %}
+        </p>
+        <button type="button" id="reindex-btn" class="small-btn">Rebuild index</button>
+        <p class="muted tiny" id="reindex-msg"></p>
+      </section>
+
+      <section class="panel">
+        <h2>Help docs loaded</h2>
+        <ul class="doc-list">
+          {% for title in doc_titles %}
+          <li>{{ title }}</li>
+          {% endfor %}
+        </ul>
+      </section>
+    </aside>
+  </main>
+
+  <script>window.RAG = { aiReady: {{ 'true' if ai_ready else 'false' }}, embedModel: {{ embed_model|tojson }}, chatModel: {{ chat_model|tojson }} };</script>
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
